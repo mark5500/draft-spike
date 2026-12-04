@@ -1,0 +1,15 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# IDEs
+.idea/
+.vscode/
+
+# Node (the frontend has its own .gitignore too)
+node_modules/
+
+# Local Claude Code settings
+.claude/settings.local.json

@@ -1,0 +1,1349 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Scheduler.Api | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/conferences": {
+      "get": {
+        "tags": [
+          "Scheduler.Api"
+        ],
+        "operationId": "ListConferences",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConferenceSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/drafts": {
+      "get": {
+        "tags": [
+          "Scheduler.Api"
+        ],
+        "operationId": "ListDrafts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DraftSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Scheduler.Api"
+        ],
+        "operationId": "CreateDraft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conferences/{conferenceId}/draft": {
+      "post": {
+        "tags": [
+          "Scheduler.Api"
+        ],
+        "operationId": "OpenConferenceDraft",
+        "parameters": [
+          {
+            "name": "conferenceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/drafts/{draftId}": {
+      "get": {
+        "tags": [
+          "Scheduler.Api"
+        ],
+        "operationId": "GetDraft",
+        "parameters": [
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Scheduler.Api"
+        ],
+        "operationId": "DiscardDraft",
+        "parameters": [
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/drafts/{draftId}/commands": {
+      "post": {
+        "tags": [
+          "Scheduler.Api"
+        ],
+        "operationId": "ExecuteCommands",
+        "parameters": [
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Client-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecuteCommandsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/drafts/{draftId}/publish": {
+      "post": {
+        "tags": [
+          "Scheduler.Api"
+        ],
+        "operationId": "PublishDraft",
+        "parameters": [
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/drafts/{draftId}/events": {
+      "get": {
+        "tags": [
+          "Scheduler.Api"
+        ],
+        "operationId": "DraftEvents",
+        "parameters": [
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/events": {
+      "get": {
+        "tags": [
+          "Scheduler.Api"
+        ],
+        "operationId": "CatalogEvents",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CatalogEvent": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "ChangeInfo": {
+        "required": [
+          "origin",
+          "clientId",
+          "summary",
+          "entityIds",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/ChangeOrigin"
+          },
+          "clientId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "entityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ChangeOrigin": {
+        "enum": [
+          "user",
+          "agent"
+        ]
+      },
+      "ConferenceSummary": {
+        "required": [
+          "id",
+          "name",
+          "version",
+          "roomCount",
+          "sessionCount",
+          "publishedAt",
+          "draftId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "roomCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sessionCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "draftId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CreateDraftRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "Draft": {
+        "required": [
+          "id",
+          "ownerId",
+          "conferenceId",
+          "revision",
+          "schedule",
+          "problems",
+          "lastChange",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "conferenceId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          },
+          "lastChange": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChangeInfo"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DraftCommand": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DraftCommandUpdateEvent"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandAddRoom"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandUpdateRoom"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandRemoveRoom"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandAddTrack"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandUpdateTrack"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandRemoveTrack"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandAddSpeaker"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandUpdateSpeaker"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandRemoveSpeaker"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandAddSession"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandUpdateSession"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandScheduleSession"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandSetSessionTrack"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandSetSessionSpeakers"
+          },
+          {
+            "$ref": "#/components/schemas/DraftCommandRemoveSession"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "updateEvent": "#/components/schemas/DraftCommandUpdateEvent",
+            "addRoom": "#/components/schemas/DraftCommandAddRoom",
+            "updateRoom": "#/components/schemas/DraftCommandUpdateRoom",
+            "removeRoom": "#/components/schemas/DraftCommandRemoveRoom",
+            "addTrack": "#/components/schemas/DraftCommandAddTrack",
+            "updateTrack": "#/components/schemas/DraftCommandUpdateTrack",
+            "removeTrack": "#/components/schemas/DraftCommandRemoveTrack",
+            "addSpeaker": "#/components/schemas/DraftCommandAddSpeaker",
+            "updateSpeaker": "#/components/schemas/DraftCommandUpdateSpeaker",
+            "removeSpeaker": "#/components/schemas/DraftCommandRemoveSpeaker",
+            "addSession": "#/components/schemas/DraftCommandAddSession",
+            "updateSession": "#/components/schemas/DraftCommandUpdateSession",
+            "scheduleSession": "#/components/schemas/DraftCommandScheduleSession",
+            "setSessionTrack": "#/components/schemas/DraftCommandSetSessionTrack",
+            "setSessionSpeakers": "#/components/schemas/DraftCommandSetSessionSpeakers",
+            "removeSession": "#/components/schemas/DraftCommandRemoveSession"
+          }
+        }
+      },
+      "DraftCommandAddRoom": {
+        "required": [
+          "name",
+          "capacity"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "addRoom"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DraftCommandAddSession": {
+        "required": [
+          "title",
+          "kind",
+          "trackId",
+          "roomId",
+          "start",
+          "durationMinutes",
+          "expectedAttendance",
+          "speakerIds"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "addSession"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SessionKind"
+          },
+          "trackId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "roomId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "start": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expectedAttendance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "speakerIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DraftCommandAddSpeaker": {
+        "required": [
+          "name",
+          "company"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "addSpeaker"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "company": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DraftCommandAddTrack": {
+        "required": [
+          "name",
+          "color"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "addTrack"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          }
+        }
+      },
+      "DraftCommandRemoveRoom": {
+        "required": [
+          "roomId"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "removeRoom"
+            ],
+            "type": "string"
+          },
+          "roomId": {
+            "type": "string"
+          }
+        }
+      },
+      "DraftCommandRemoveSession": {
+        "required": [
+          "sessionId"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "removeSession"
+            ],
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        }
+      },
+      "DraftCommandRemoveSpeaker": {
+        "required": [
+          "speakerId"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "removeSpeaker"
+            ],
+            "type": "string"
+          },
+          "speakerId": {
+            "type": "string"
+          }
+        }
+      },
+      "DraftCommandRemoveTrack": {
+        "required": [
+          "trackId"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "removeTrack"
+            ],
+            "type": "string"
+          },
+          "trackId": {
+            "type": "string"
+          }
+        }
+      },
+      "DraftCommandScheduleSession": {
+        "required": [
+          "sessionId",
+          "roomId",
+          "start"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "scheduleSession"
+            ],
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "roomId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "start": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DraftCommandSetSessionSpeakers": {
+        "required": [
+          "sessionId",
+          "speakerIds"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "setSessionSpeakers"
+            ],
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "speakerIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DraftCommandSetSessionTrack": {
+        "required": [
+          "sessionId",
+          "trackId"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "setSessionTrack"
+            ],
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "trackId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DraftCommandUpdateEvent": {
+        "required": [
+          "name",
+          "dayStart",
+          "dayEnd"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "updateEvent"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dayStart": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dayEnd": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DraftCommandUpdateRoom": {
+        "required": [
+          "roomId",
+          "name",
+          "capacity"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "updateRoom"
+            ],
+            "type": "string"
+          },
+          "roomId": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "capacity": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DraftCommandUpdateSession": {
+        "required": [
+          "sessionId",
+          "title",
+          "kind",
+          "durationMinutes",
+          "expectedAttendance"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "updateSession"
+            ],
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SessionKind"
+              }
+            ]
+          },
+          "durationMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "expectedAttendance": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DraftCommandUpdateSpeaker": {
+        "required": [
+          "speakerId",
+          "name",
+          "company"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "updateSpeaker"
+            ],
+            "type": "string"
+          },
+          "speakerId": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "company": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DraftCommandUpdateTrack": {
+        "required": [
+          "trackId",
+          "name",
+          "color"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "updateTrack"
+            ],
+            "type": "string"
+          },
+          "trackId": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DraftEvent": {
+        "required": [
+          "kind",
+          "draft",
+          "conferenceId"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Draft"
+              }
+            ]
+          },
+          "conferenceId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DraftSummary": {
+        "required": [
+          "id",
+          "conferenceId",
+          "name",
+          "revision",
+          "problemCount",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "conferenceId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "problemCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ExecuteCommandsRequest": {
+        "required": [
+          "commands"
+        ],
+        "type": "object",
+        "properties": {
+          "commands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftCommand"
+            }
+          }
+        }
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "Problem": {
+        "required": [
+          "entityType",
+          "entityId",
+          "field",
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "entityType": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "field": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "PublishResult": {
+        "required": [
+          "conferenceId",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "conferenceId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Room": {
+        "required": [
+          "id",
+          "name",
+          "capacity"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Schedule": {
+        "required": [
+          "name",
+          "dayStart",
+          "dayEnd",
+          "rooms",
+          "tracks",
+          "speakers",
+          "sessions"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "dayStart": {
+            "type": "string"
+          },
+          "dayEnd": {
+            "type": "string"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Room"
+            }
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            }
+          },
+          "speakers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Speaker"
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Session"
+            }
+          }
+        }
+      },
+      "Session": {
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "trackId",
+          "roomId",
+          "start",
+          "durationMinutes",
+          "expectedAttendance",
+          "speakerIds"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SessionKind"
+          },
+          "trackId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "roomId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "start": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expectedAttendance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "speakerIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SessionKind": {
+        "enum": [
+          "talk",
+          "keynote",
+          "workshop",
+          "break"
+        ]
+      },
+      "Speaker": {
+        "required": [
+          "id",
+          "name",
+          "company"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "company": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "Track": {
+        "required": [
+          "id",
+          "name",
+          "color"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Scheduler.Api"
+    }
+  ]
+}

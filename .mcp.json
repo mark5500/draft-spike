@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "scheduler": {
+      "type": "http",
+      "url": "http://localhost:5080/mcp"
+    }
+  }
+}
