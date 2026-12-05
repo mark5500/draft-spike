@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { ApiError, api, clientId } from '../api/client'
 import { DraftEvent } from '../api/generated/schemas.zod'
-import type { Draft, DraftCommand } from '../api/generated/schemas.zod'
+import type { Draft } from '../api/generated/schemas.zod'
+import type { SchedulePatch } from './form'
 
 export type ChangeSource = 'you' | 'agent' | 'other'
+
+export const SOURCE_LABEL: Record<ChangeSource, string> = { agent: 'Agent', other: 'Another window', you: 'You' }
 
 export type ActivityItem = { revision: number; source: ChangeSource; summary: string; at: string }
 
@@ -77,11 +80,15 @@ const initial: State = {
   error: null,
 }
 
-export type SendResult = { draft: Draft; errors: null } | { draft: null; errors: Record<string, string[]> }
+/**
+ * The saved draft; or, if the backend refused the patch, its messages keyed by form path.
+ * Both are null when the request itself failed (the session's `error` says why).
+ */
+export type PatchResult = { draft: Draft | null; errors: Record<string, string[]> | null }
 
 /**
  * Owns one draft's client-side state: subscribes to the backend's event stream for it and sends
- * commands. Every change - from this tab, another tab or the MCP server - arrives as a snapshot
+ * patches. Every change - from this tab, another tab or the MCP server - arrives as a snapshot
  * with a revision number, and the newest revision wins.
  */
 export function useDraftSession(draftId: string) {
@@ -111,13 +118,13 @@ export function useDraftSession(draftId: string) {
     return () => window.clearInterval(timer)
   }, [hasHighlights])
 
-  /** Sends commands in order. Resolves with field errors if the backend rejected them. */
-  const send = useCallback(
-    (commands: DraftCommand[]): Promise<SendResult> => {
-      const run = async (): Promise<SendResult> => {
+  /** Sends patches in order. */
+  const patch = useCallback(
+    (changes: SchedulePatch): Promise<PatchResult> => {
+      const run = async (): Promise<PatchResult> => {
         dispatch({ type: 'pending', delta: 1 })
         try {
-          const draft = await api.executeCommands(draftId, commands)
+          const draft = await api.patchDraft(draftId, changes)
           dispatch({ type: 'snapshot', draft, now: Date.now() })
           dispatch({ type: 'error', message: null })
           return { draft, errors: null }
@@ -125,7 +132,7 @@ export function useDraftSession(draftId: string) {
           if (error instanceof ApiError && error.errors) return { draft: null, errors: error.errors }
           const message = error instanceof Error ? error.message : 'Something went wrong'
           dispatch({ type: 'error', message: `Could not save your change: ${message}` })
-          return { draft: null, errors: { '': [message] } }
+          return { draft: null, errors: null }
         } finally {
           dispatch({ type: 'pending', delta: -1 })
         }
@@ -137,5 +144,5 @@ export function useDraftSession(draftId: string) {
     [draftId],
   )
 
-  return { ...state, send }
+  return { ...state, patch }
 }

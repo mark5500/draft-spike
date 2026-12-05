@@ -429,7 +429,7 @@ button.link {
   flex: 0 0 3rem;
 }
 
-.field label {
+.field-label {
   font-size: 0.75rem;
   color: var(--muted);
 }
@@ -450,8 +450,9 @@ button.link {
   padding: 0.15rem;
 }
 
-.field [aria-invalid='true'],
-.chips.invalid {
+.field.invalid input,
+.field.invalid select,
+.field.invalid .chips {
   border-color: var(--bad);
   background: var(--bad-bg);
 }

@@ -8,13 +8,6 @@ public sealed class DraftNotFoundException(string id) : Exception($"No draft wit
 
 public sealed class ConferenceNotFoundException(string id) : Exception($"No conference with id '{id}'.");
 
-/// <summary>One or more commands in a batch were rejected. Keys look like "commands[0].roomId".</summary>
-public sealed class CommandsRejectedException(IDictionary<string, string[]> errors)
-    : Exception("One or more commands were rejected.")
-{
-    public IDictionary<string, string[]> Errors { get; } = errors;
-}
-
 /// <summary>Publishing was refused because the draft still has problems.</summary>
 public sealed class DraftNotPublishableException(Draft draft)
     : Exception($"The draft has {draft.Problems.Count} unresolved problem(s).")
@@ -31,10 +24,9 @@ public sealed class DraftService(
     IConferenceRepository conferences,
     ICurrentUser user,
     EventHub hub,
-    CommandValidator commandValidator,
     ScheduleValidator scheduleValidator)
 {
-    // Commands on one draft are applied one at a time.
+    // Patches to one draft are applied one at a time.
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
 
     public async Task<IReadOnlyList<ConferenceSummary>> ListConferencesAsync()
@@ -82,61 +74,32 @@ public sealed class DraftService(
     }
 
     /// <summary>
-    /// Applies a batch of commands atomically: either all are applied and the draft moves to a new
-    /// revision, or none are and CommandsRejectedException says why.
+    /// Applies a patch atomically: either all of it is applied and the draft moves to a new
+    /// revision, or none of it is and PatchRejectedException says why.
     /// </summary>
-    public async Task<Draft> ExecuteAsync(string draftId, IReadOnlyList<DraftCommand> commands, ChangeOrigin origin, string? clientId)
+    public async Task<Draft> PatchAsync(string draftId, SchedulePatch patch, ChangeOrigin origin, string? clientId)
     {
         var gate = _locks.GetOrAdd(draftId, _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync();
         try
         {
             var draft = await GetAsync(draftId);
-            if (commands.Count == 0) return draft;
-
-            var errors = new Dictionary<string, string[]>();
-            var schedule = draft.Schedule;
-            var touched = new List<string>();
-            var summaries = new List<string>();
-
-            for (var i = 0; i < commands.Count; i++)
-            {
-                var failures = commandValidator.Validate(commands[i]);
-                if (failures.Count > 0)
-                {
-                    foreach (var group in failures.GroupBy(f => f.PropertyName))
-                        errors[$"commands[{i}].{ProblemMapper.Camel(group.Key)}"] = group.Select(f => f.ErrorMessage).ToArray();
-                    continue;
-                }
-
-                try
-                {
-                    var applied = ScheduleReducer.Apply(schedule, commands[i]);
-                    schedule = applied.Schedule;
-                    touched.AddRange(applied.Touched);
-                    summaries.Add(applied.Summary);
-                }
-                catch (CommandRejectedException rejected)
-                {
-                    errors[$"commands[{i}].{rejected.Field}"] = [rejected.Message];
-                }
-            }
-
-            if (errors.Count > 0) throw new CommandsRejectedException(errors);
+            var applied = SchedulePatcher.Apply(draft.Schedule, patch);
+            if (applied is null) return draft;
 
             var now = DateTimeOffset.UtcNow;
             var updated = draft with
             {
                 Revision = draft.Revision + 1,
-                Schedule = schedule,
-                Problems = Validate(schedule),
-                LastChange = new ChangeInfo(origin, clientId, string.Join("; ", summaries), touched.Distinct().ToList(), now),
+                Schedule = applied.Schedule,
+                Problems = Validate(applied.Schedule),
+                LastChange = new ChangeInfo(origin, clientId, applied.Summary, applied.Touched, now),
                 UpdatedAt = now,
             };
             await drafts.SaveAsync(updated);
 
             hub.Publish(EventHub.DraftTopic(draftId), new DraftEvent("snapshot", updated, updated.ConferenceId));
-            if (draft.Schedule.Name != schedule.Name || draft.Problems.Count != updated.Problems.Count)
+            if (draft.Schedule.Name != updated.Schedule.Name || draft.Problems.Count != updated.Problems.Count)
                 hub.Publish(EventHub.CatalogTopic, new CatalogEvent("draftChanged"));
             return updated;
         }

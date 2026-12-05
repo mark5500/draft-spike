@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { Controller } from 'react-hook-form'
 import type { Path } from 'react-hook-form'
 import { ApiError, api } from '../api/client'
-import type { Draft, DraftCommand, Problem, SessionKind } from '../api/generated/schemas.zod'
-import { cmd } from './commands'
-import { ChipsField, DesignerContext, EntityCard, NumberField, SOURCE_LABEL, SelectField, TextField, useProblems } from './fields'
-import type { DesignerContextValue } from './fields'
-import { ScheduleForm, getPath, leafPaths, sameValue, toForm } from './form'
+import type { Draft, Problem, SessionKind } from '../api/generated/schemas.zod'
+import { getPath } from './form'
+import type { Group, ScheduleForm } from './form'
 import { Timetable } from './Timetable'
-import { useDraftSession } from './useDraftSession'
-import type { ActivityItem } from './useDraftSession'
+import { ChipGroup, Select, TextInput } from './ui'
+import { useDraftForm } from './useDraftForm'
+import { SOURCE_LABEL, useDraftSession } from './useDraftSession'
+import type { ActivityItem, ChangeSource } from './useDraftSession'
 
 const KINDS: { value: SessionKind; label: string }[] = [
   { value: 'talk', label: 'Talk' },
@@ -18,6 +18,28 @@ const KINDS: { value: SessionKind; label: string }[] = [
   { value: 'workshop', label: 'Workshop' },
   { value: 'break', label: 'Break' },
 ]
+
+const TRACK_COLORS = ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#0891b2']
+
+const newId = (prefix: string) => `${prefix}_${crypto.randomUUID().slice(0, 8)}`
+
+/** What a newly added entity starts as. */
+const blank = {
+  room: () => ({ id: newId('room'), name: '', capacity: 0 }),
+  track: (existing: number) => ({ id: newId('trk'), name: '', color: TRACK_COLORS[existing % TRACK_COLORS.length] }),
+  speaker: () => ({ id: newId('spk'), name: '', company: null }),
+  session: (): ScheduleForm['sessions'][string] => ({
+    id: newId('ses'),
+    title: '',
+    kind: 'talk',
+    trackId: null,
+    roomId: null,
+    start: null,
+    durationMinutes: 45,
+    expectedAttendance: 0,
+    speakerIds: [],
+  }),
+}
 
 function focusEntity(id: string) {
   const element = document.getElementById(`entity-${id}`)
@@ -60,57 +82,34 @@ export function Designer(props: { draftId: string; onClose: () => void }) {
 
 function DesignerForm(props: { draft: Draft; session: ReturnType<typeof useDraftSession>; onClose: () => void }) {
   const { draft, session } = props
-  const server = useMemo(() => toForm(draft.schedule), [draft.schedule])
+  const { schedule, problems } = draft
 
-  const form = useForm<ScheduleForm>({
-    resolver: zodResolver(ScheduleForm),
-    defaultValues: server,
-    mode: 'onChange',
+  // From here down this is an ordinary form: register inputs, read their errors.
+  const { form, save } = useDraftForm(draft, session.patch)
+  const { errors } = form.formState
+  const field = (path: Path<ScheduleForm>, options?: { valueAsNumber: true }) => ({
+    ...form.register(path, options),
+    error: (getPath(errors, path) as { message?: string } | undefined)?.message,
   })
+  const numberField = (path: Path<ScheduleForm>) => field(path, { valueAsNumber: true })
 
-  // Keep the form in step with the backend. For each field: if the form still holds what the
-  // backend last said, take the new value; if the user has an unsaved edit there, leave it alone
-  // (it is sent when they pause, and the last write wins).
-  // React Hook Form's own `values` + `keepDirtyValues` is not used because a field stayed
-  // "dirty" after it was saved and then ignored later changes made elsewhere.
-  const previous = useRef(server)
-  useEffect(() => {
-    const before = previous.current
-    previous.current = server
-    if (before === server) return
-
-    for (const path of leafPaths(server)) {
-      const next = getPath(server, path)
-      const mine = form.getValues(path as Path<ScheduleForm>)
-      if (sameValue(mine, next)) continue
-      if (mine === undefined || sameValue(mine, getPath(before, path))) {
-        form.setValue(path as Path<ScheduleForm>, next as never)
-        form.clearErrors(path as Path<ScheduleForm>)
-      }
-    }
-    for (const group of ['rooms', 'tracks', 'speakers', 'sessions'] as const) {
-      for (const id of Object.keys(before[group])) {
-        if (!(id in server[group])) form.unregister(`${group}.${id}`)
-      }
-    }
-  }, [server, form])
-
-  const context: DesignerContextValue = {
-    form,
-    server,
-    problems: draft.problems,
-    highlights: session.highlights,
-    send: session.send,
+  // Adding and removing are not field edits, so they go to the backend directly.
+  const add = async <G extends Group>(group: G, entity: ScheduleForm[G][string]) => {
+    await session.patch({ [group]: { [entity.id]: entity } })
+    requestAnimationFrame(() => focusEntity(entity.id))
   }
+  const remove = (group: Group, id: string) => session.patch({ [group]: { [id]: null } })
+
+  const card = (type: Problem['entityType'], id: string | null) => ({
+    id: `entity-${id ?? 'event'}`,
+    highlight: session.highlights[id ?? 'event'],
+    messages: problems.filter((p) => p.entityType === type && p.entityId === id && !p.field).map((p) => p.message),
+  })
+  const listMessages = (list: string) =>
+    problems.filter((p) => p.entityType === 'event' && p.field === list).map((p) => p.message)
 
   const [busy, setBusy] = useState<'publish' | 'discard' | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-
-  const add = async (command: DraftCommand) => {
-    const result = await session.send([command])
-    const id = result.draft?.lastChange?.entityIds[0]
-    if (id) requestAnimationFrame(() => focusEntity(id))
-  }
 
   const publish = async () => {
     setBusy('publish')
@@ -140,13 +139,8 @@ function DesignerForm(props: { draft: Draft; session: ReturnType<typeof useDraft
     }
   }
 
-  const { schedule, problems } = draft
-  const roomOptions = schedule.rooms.map((r) => ({ value: r.id, label: `${r.name || 'Unnamed room'} (${r.capacity})` }))
-  const trackOptions = schedule.tracks.map((t) => ({ value: t.id, label: t.name || 'Unnamed track' }))
-  const speakerOptions = schedule.speakers.map((s) => ({ value: s.id, label: s.name || 'Unnamed speaker' }))
-
   return (
-    <DesignerContext.Provider value={context}>
+    <>
       <header className="topbar">
         <button type="button" className="link" onClick={props.onClose}>
           ← Conferences
@@ -175,36 +169,44 @@ function DesignerForm(props: { draft: Draft; session: ReturnType<typeof useDraft
       {(actionError ?? session.error) && <p className="banner" role="alert">{actionError ?? session.error}</p>}
 
       <div className="workspace">
-        <form className="canvas" onSubmit={(event) => event.preventDefault()} noValidate>
-          <EventSection />
+        {/* Leaving a field saves at once; otherwise edits are saved after a short pause. */}
+        <form className="canvas" onSubmit={(event) => event.preventDefault()} onBlur={() => void save()} noValidate>
+          <section>
+            <SectionHead title="Event" />
+            <EntityCard {...card('event', null)} className="row">
+              <TextInput label="Name" className="grow" {...field('event.name')} />
+              <TextInput label="Day starts" type="time" {...field('event.dayStart')} />
+              <TextInput label="Day ends" type="time" {...field('event.dayEnd')} />
+            </EntityCard>
+          </section>
 
           <div className="resources">
             <section>
-              <SectionHead title="Rooms" field="rooms" onAdd={() => add(cmd.addRoom())} addLabel="Add room" />
-              {schedule.rooms.map((room) => (
-                <EntityCard key={room.id} entity={{ type: 'room', id: room.id }} className="row" removeLabel="Remove room" onRemove={() => session.send([cmd.removeRoom(room.id)])}>
-                  <TextField entity={{ type: 'room', id: room.id }} field="name" label="Name" className="grow" toCommand={(name) => cmd.updateRoom(room.id, { name })} />
-                  <NumberField entity={{ type: 'room', id: room.id }} field="capacity" label="Seats" className="narrow" toCommand={(capacity) => cmd.updateRoom(room.id, { capacity })} />
+              <SectionHead title="Rooms" messages={listMessages('rooms')} addLabel="Add room" onAdd={() => add('rooms', blank.room())} />
+              {schedule.rooms.map(({ id }) => (
+                <EntityCard key={id} {...card('room', id)} className="row" removeLabel="Remove room" onRemove={() => remove('rooms', id)}>
+                  <TextInput label="Name" className="grow" {...field(`rooms.${id}.name`)} />
+                  <TextInput label="Seats" className="narrow" type="number" min={0} {...numberField(`rooms.${id}.capacity`)} />
                 </EntityCard>
               ))}
             </section>
 
             <section>
-              <SectionHead title="Tracks" onAdd={() => add(cmd.addTrack(schedule.tracks.length))} addLabel="Add track" />
-              {schedule.tracks.map((track) => (
-                <EntityCard key={track.id} entity={{ type: 'track', id: track.id }} className="row" removeLabel="Remove track" onRemove={() => session.send([cmd.removeTrack(track.id)])}>
-                  <TextField entity={{ type: 'track', id: track.id }} field="color" label="Colour" type="color" className="swatch" toCommand={(color) => cmd.updateTrack(track.id, { color })} />
-                  <TextField entity={{ type: 'track', id: track.id }} field="name" label="Name" className="grow" toCommand={(name) => cmd.updateTrack(track.id, { name })} />
+              <SectionHead title="Tracks" addLabel="Add track" onAdd={() => add('tracks', blank.track(schedule.tracks.length))} />
+              {schedule.tracks.map(({ id }) => (
+                <EntityCard key={id} {...card('track', id)} className="row" removeLabel="Remove track" onRemove={() => remove('tracks', id)}>
+                  <TextInput label="Colour" className="swatch" type="color" {...field(`tracks.${id}.color`)} />
+                  <TextInput label="Name" className="grow" {...field(`tracks.${id}.name`)} />
                 </EntityCard>
               ))}
             </section>
 
             <section>
-              <SectionHead title="Speakers" onAdd={() => add(cmd.addSpeaker())} addLabel="Add speaker" />
-              {schedule.speakers.map((speaker) => (
-                <EntityCard key={speaker.id} entity={{ type: 'speaker', id: speaker.id }} className="row" removeLabel="Remove speaker" onRemove={() => session.send([cmd.removeSpeaker(speaker.id)])}>
-                  <TextField entity={{ type: 'speaker', id: speaker.id }} field="name" label="Name" className="grow" toCommand={(name) => cmd.updateSpeaker(speaker.id, { name })} />
-                  <TextField entity={{ type: 'speaker', id: speaker.id }} field="company" label="Company" className="grow" toCommand={(company) => cmd.updateSpeaker(speaker.id, { company })} />
+              <SectionHead title="Speakers" addLabel="Add speaker" onAdd={() => add('speakers', blank.speaker())} />
+              {schedule.speakers.map(({ id }) => (
+                <EntityCard key={id} {...card('speaker', id)} className="row" removeLabel="Remove speaker" onRemove={() => remove('speakers', id)}>
+                  <TextInput label="Name" className="grow" {...field(`speakers.${id}.name`)} />
+                  <TextInput label="Company" className="grow" {...field(`speakers.${id}.company`)} />
                 </EntityCard>
               ))}
             </section>
@@ -216,30 +218,52 @@ function DesignerForm(props: { draft: Draft; session: ReturnType<typeof useDraft
           </section>
 
           <section>
-            <SectionHead title="Sessions" field="sessions" onAdd={() => add(cmd.addSession())} addLabel="Add session" />
-            {schedule.sessions.map((s) => {
-              const entity = { type: 'session', id: s.id } as const
-              const scheduleWith = (roomId: string | null, start: string | null) => cmd.scheduleSession(s.id, roomId, start)
-              return (
-                <EntityCard
-                  key={s.id}
-                  entity={entity}
-                  className="session"
-                  accent={schedule.tracks.find((t) => t.id === s.trackId)?.color}
-                  removeLabel="Remove session"
-                  onRemove={() => session.send([cmd.removeSession(s.id)])}
-                >
-                  <TextField entity={entity} field="title" label="Title" className="span-3" placeholder="Session title" toCommand={(title) => cmd.updateSession(s.id, { title })} />
-                  <SelectField entity={entity} field="trackId" label="Track" className="span-2" options={trackOptions} emptyLabel="No track" toCommand={(trackId) => cmd.setSessionTrack(s.id, trackId)} />
-                  <SelectField entity={entity} field="kind" label="Kind" className="span-1" options={KINDS} toCommand={(kind) => cmd.updateSession(s.id, { kind: kind as SessionKind })} />
-                  <SelectField entity={entity} field="roomId" label="Room" className="span-2" options={roomOptions} emptyLabel="No room" toCommand={(roomId) => scheduleWith(roomId, form.getValues(`sessions.${s.id}.start`))} />
-                  <TextField entity={entity} field="start" label="Starts" type="time" className="span-2" toCommand={(start) => scheduleWith(form.getValues(`sessions.${s.id}.roomId`), start)} />
-                  <NumberField entity={entity} field="durationMinutes" label="Minutes" className="span-1" step={5} toCommand={(durationMinutes) => cmd.updateSession(s.id, { durationMinutes })} />
-                  <NumberField entity={entity} field="expectedAttendance" label="Expected" className="span-1" toCommand={(expectedAttendance) => cmd.updateSession(s.id, { expectedAttendance })} />
-                  <ChipsField entity={entity} field="speakerIds" label="Speakers" className="span-6" options={speakerOptions} empty="Add speakers above first." toCommand={(speakerIds) => cmd.setSessionSpeakers(s.id, speakerIds)} />
-                </EntityCard>
-              )
-            })}
+            <SectionHead title="Sessions" messages={listMessages('sessions')} addLabel="Add session" onAdd={() => add('sessions', blank.session())} />
+            {schedule.sessions.map(({ id, trackId }) => (
+              <EntityCard
+                key={id}
+                {...card('session', id)}
+                className="session"
+                accent={schedule.tracks.find((t) => t.id === trackId)?.color}
+                removeLabel="Remove session"
+                onRemove={() => remove('sessions', id)}
+              >
+                <TextInput label="Title" className="span-3" placeholder="Session title" {...field(`sessions.${id}.title`)} />
+                <Select
+                  label="Track"
+                  className="span-2"
+                  placeholder="No track"
+                  options={schedule.tracks.map((t) => ({ value: t.id, label: t.name || 'Unnamed track' }))}
+                  {...field(`sessions.${id}.trackId`)}
+                />
+                <Select label="Kind" className="span-1" options={KINDS} {...field(`sessions.${id}.kind`)} />
+                <Select
+                  label="Room"
+                  className="span-2"
+                  placeholder="No room"
+                  options={schedule.rooms.map((r) => ({ value: r.id, label: `${r.name || 'Unnamed room'} (${r.capacity})` }))}
+                  {...field(`sessions.${id}.roomId`)}
+                />
+                <TextInput label="Starts" className="span-2" type="time" {...field(`sessions.${id}.start`)} />
+                <TextInput label="Minutes" className="span-1" type="number" min={0} step={5} {...numberField(`sessions.${id}.durationMinutes`)} />
+                <TextInput label="Expected" className="span-1" type="number" min={0} {...numberField(`sessions.${id}.expectedAttendance`)} />
+                <Controller
+                  control={form.control}
+                  name={`sessions.${id}.speakerIds`}
+                  render={({ field: speakers, fieldState }) => (
+                    <ChipGroup
+                      label="Speakers"
+                      className="span-6"
+                      empty="Add speakers above first."
+                      options={schedule.speakers.map((s) => ({ value: s.id, label: s.name || 'Unnamed speaker' }))}
+                      value={speakers.value ?? []}
+                      onChange={speakers.onChange}
+                      error={fieldState.error?.message}
+                    />
+                  )}
+                />
+              </EntityCard>
+            ))}
             {schedule.sessions.length === 0 && <p className="muted">No sessions yet.</p>}
           </section>
         </form>
@@ -249,13 +273,11 @@ function DesignerForm(props: { draft: Draft; session: ReturnType<typeof useDraft
           <ActivityPanel activity={session.activity} />
         </aside>
       </div>
-    </DesignerContext.Provider>
+    </>
   )
 }
 
-function SectionHead(props: { title: string; field?: string; onAdd?: () => void; addLabel?: string }) {
-  // Problems about a whole list ("Add at least one room") are reported against the event.
-  const listProblems = useProblems({ type: 'event' }, props.field ?? '__none__')
+function SectionHead(props: { title: string; messages?: string[]; onAdd?: () => void; addLabel?: string }) {
   return (
     <div className="section-head">
       <h2>{props.title}</h2>
@@ -264,10 +286,10 @@ function SectionHead(props: { title: string; field?: string; onAdd?: () => void;
           + {props.addLabel}
         </button>
       )}
-      {listProblems.length > 0 && (
+      {props.messages && props.messages.length > 0 && (
         <ul className="field-messages">
-          {listProblems.map((problem) => (
-            <li key={problem.code}>{problem.message}</li>
+          {props.messages.map((message) => (
+            <li key={message}>{message}</li>
           ))}
         </ul>
       )}
@@ -275,17 +297,40 @@ function SectionHead(props: { title: string; field?: string; onAdd?: () => void;
   )
 }
 
-function EventSection() {
-  const entity = { type: 'event' } as const
+/** A card for one entity. Glows briefly and names the source when someone else changes it. */
+function EntityCard(props: {
+  id: string
+  highlight?: { source: ChangeSource }
+  /** Problems about the entity as a whole rather than one of its fields. */
+  messages: string[]
+  className?: string
+  accent?: string
+  onRemove?: () => void
+  removeLabel?: string
+  children: ReactNode
+}) {
+  const { highlight } = props
   return (
-    <section>
-      <SectionHead title="Event" />
-      <EntityCard entity={entity} className="row">
-        <TextField entity={entity} field="name" label="Name" className="grow" toCommand={(name) => cmd.updateEvent({ name })} />
-        <TextField entity={entity} field="dayStart" label="Day starts" type="time" toCommand={(dayStart) => cmd.updateEvent({ dayStart })} />
-        <TextField entity={entity} field="dayEnd" label="Day ends" type="time" toCommand={(dayEnd) => cmd.updateEvent({ dayEnd })} />
-      </EntityCard>
-    </section>
+    <div
+      id={props.id}
+      className={`card ${props.className ?? ''} ${highlight ? `touched touched-${highlight.source}` : ''}`}
+      style={props.accent ? { borderLeftColor: props.accent } : undefined}
+    >
+      {highlight && <span className="touched-badge">{SOURCE_LABEL[highlight.source]} changed this</span>}
+      {props.children}
+      {props.messages.length > 0 && (
+        <ul className="field-messages card-messages">
+          {props.messages.map((message) => (
+            <li key={message}>{message}</li>
+          ))}
+        </ul>
+      )}
+      {props.onRemove && (
+        <button type="button" className="remove" onClick={props.onRemove} aria-label={props.removeLabel ?? 'Remove'} title={props.removeLabel ?? 'Remove'}>
+          ×
+        </button>
+      )}
+    </div>
   )
 }
 

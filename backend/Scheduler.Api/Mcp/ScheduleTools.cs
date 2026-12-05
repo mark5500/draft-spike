@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using Scheduler.Api.Domain;
@@ -8,8 +9,9 @@ using Scheduler.Api.Drafts;
 namespace Scheduler.Api.Mcp;
 
 /// <summary>
-/// MCP tools over the user's drafts. Each mutating tool builds a DraftCommand and sends it through
-/// DraftService with origin Agent, so the browser sees the change live and attributes it to the agent.
+/// MCP tools over the user's drafts. Each mutating tool builds a SchedulePatch - the same thing the
+/// browser sends - and passes it to DraftService with origin Agent, so the browser sees the change
+/// live and attributes it to the agent.
 /// Every mutating tool returns the draft's remaining problems so the agent can correct itself.
 /// </summary>
 [McpServerToolType]
@@ -70,21 +72,21 @@ public sealed class ScheduleTools(DraftService service, EventHub hub)
         string? name = null,
         [Description("24-hour HH:mm")] string? dayStart = null,
         [Description("24-hour HH:mm")] string? dayEnd = null) =>
-        Run(draftId, new UpdateEvent(name, dayStart, dayEnd));
+        Patch(draftId, new SchedulePatch { Event = Given(("name", name), ("dayStart", dayStart), ("dayEnd", dayEnd)) });
 
     // ---- Rooms ----
 
     [McpServerTool(Name = "add_room"), Description("Adds a room.")]
     public Task<string> AddRoom([Description("Draft id")] string draftId, string name, int capacity) =>
-        Run(draftId, new AddRoom(name, capacity));
+        Patch(draftId, new SchedulePatch { Rooms = One(Ids.New("room"), Exactly(("name", name), ("capacity", capacity))) });
 
     [McpServerTool(Name = "update_room"), Description("Renames a room and/or changes its capacity. Omitted values are left unchanged.")]
     public Task<string> UpdateRoom([Description("Draft id")] string draftId, string roomId, string? name = null, int? capacity = null) =>
-        Run(draftId, new UpdateRoom(roomId, name, capacity));
+        Patch(draftId, new SchedulePatch { Rooms = One(roomId, Given(("name", name), ("capacity", capacity))) });
 
     [McpServerTool(Name = "delete_room"), Description("Deletes a room. Sessions in it lose their room.")]
     public Task<string> DeleteRoom([Description("Draft id")] string draftId, string roomId) =>
-        Run(draftId, new RemoveRoom(roomId));
+        Patch(draftId, new SchedulePatch { Rooms = One(roomId, null) });
 
     // ---- Tracks ----
 
@@ -93,29 +95,29 @@ public sealed class ScheduleTools(DraftService service, EventHub hub)
         [Description("Draft id")] string draftId,
         string name,
         [Description("Hex colour like #3b82f6")] string color = "#6366f1") =>
-        Run(draftId, new AddTrack(name, color));
+        Patch(draftId, new SchedulePatch { Tracks = One(Ids.New("trk"), Exactly(("name", name), ("color", color))) });
 
     [McpServerTool(Name = "update_track"), Description("Renames and/or recolours a track. Omitted values are left unchanged.")]
     public Task<string> UpdateTrack([Description("Draft id")] string draftId, string trackId, string? name = null, string? color = null) =>
-        Run(draftId, new UpdateTrack(trackId, name, color));
+        Patch(draftId, new SchedulePatch { Tracks = One(trackId, Given(("name", name), ("color", color))) });
 
     [McpServerTool(Name = "delete_track"), Description("Deletes a track. Sessions in it lose their track.")]
     public Task<string> DeleteTrack([Description("Draft id")] string draftId, string trackId) =>
-        Run(draftId, new RemoveTrack(trackId));
+        Patch(draftId, new SchedulePatch { Tracks = One(trackId, null) });
 
     // ---- Speakers ----
 
     [McpServerTool(Name = "add_speaker"), Description("Adds a speaker.")]
     public Task<string> AddSpeaker([Description("Draft id")] string draftId, string name, string? company = null) =>
-        Run(draftId, new AddSpeaker(name, company));
+        Patch(draftId, new SchedulePatch { Speakers = One(Ids.New("spk"), Exactly(("name", name), ("company", company))) });
 
     [McpServerTool(Name = "update_speaker"), Description("Changes a speaker's name and/or company. Omitted values are left unchanged.")]
     public Task<string> UpdateSpeaker([Description("Draft id")] string draftId, string speakerId, string? name = null, string? company = null) =>
-        Run(draftId, new UpdateSpeaker(speakerId, name, company));
+        Patch(draftId, new SchedulePatch { Speakers = One(speakerId, Given(("name", name), ("company", company))) });
 
     [McpServerTool(Name = "delete_speaker"), Description("Deletes a speaker and removes them from any sessions.")]
     public Task<string> DeleteSpeaker([Description("Draft id")] string draftId, string speakerId) =>
-        Run(draftId, new RemoveSpeaker(speakerId));
+        Patch(draftId, new SchedulePatch { Speakers = One(speakerId, null) });
 
     // ---- Sessions ----
 
@@ -130,9 +132,13 @@ public sealed class ScheduleTools(DraftService service, EventHub hub)
         [Description("24-hour HH:mm")] string? start = null,
         string? trackId = null,
         string[]? speakerIds = null) =>
-        Guarded(async () => Summarize(await service.ExecuteAsync(draftId,
-            [new AddSession(title, ParseKind(kind), trackId, roomId, start, durationMinutes, expectedAttendance, speakerIds)],
-            ChangeOrigin.Agent, null)));
+        Patch(draftId, new SchedulePatch
+        {
+            Sessions = One(Ids.New("ses"), Exactly(
+                ("title", title), ("kind", kind), ("trackId", trackId), ("roomId", roomId), ("start", start),
+                ("durationMinutes", durationMinutes), ("expectedAttendance", expectedAttendance),
+                ("speakerIds", List(speakerIds ?? [])))),
+        });
 
     [McpServerTool(Name = "update_session"), Description("Changes a session's title, kind, duration or expected attendance. Omitted values are left unchanged.")]
     public Task<string> UpdateSession(
@@ -142,9 +148,11 @@ public sealed class ScheduleTools(DraftService service, EventHub hub)
         [Description("talk | keynote | workshop | break")] string? kind = null,
         int? durationMinutes = null,
         int? expectedAttendance = null) =>
-        Guarded(async () => Summarize(await service.ExecuteAsync(draftId,
-            [new UpdateSession(sessionId, title, kind is null ? null : ParseKind(kind), durationMinutes, expectedAttendance)],
-            ChangeOrigin.Agent, null)));
+        Patch(draftId, new SchedulePatch
+        {
+            Sessions = One(sessionId, Given(
+                ("title", title), ("kind", kind), ("durationMinutes", durationMinutes), ("expectedAttendance", expectedAttendance))),
+        });
 
     [McpServerTool(Name = "schedule_session"), Description("Moves a session: sets its room and start time exactly as given. Omit a value to clear it (e.g. omit both to unschedule).")]
     public Task<string> ScheduleSession(
@@ -152,24 +160,36 @@ public sealed class ScheduleTools(DraftService service, EventHub hub)
         string sessionId,
         string? roomId = null,
         [Description("24-hour HH:mm")] string? start = null) =>
-        Run(draftId, new ScheduleSession(sessionId, roomId, start));
+        Patch(draftId, new SchedulePatch { Sessions = One(sessionId, Exactly(("roomId", roomId), ("start", start))) });
 
     [McpServerTool(Name = "set_session_track"), Description("Puts a session in a track; omit trackId to clear it.")]
     public Task<string> SetSessionTrack([Description("Draft id")] string draftId, string sessionId, string? trackId = null) =>
-        Run(draftId, new SetSessionTrack(sessionId, trackId));
+        Patch(draftId, new SchedulePatch { Sessions = One(sessionId, Exactly(("trackId", trackId))) });
 
     [McpServerTool(Name = "set_session_speakers"), Description("Replaces the speakers of a session with exactly the given list.")]
     public Task<string> SetSessionSpeakers([Description("Draft id")] string draftId, string sessionId, string[] speakerIds) =>
-        Run(draftId, new SetSessionSpeakers(sessionId, speakerIds));
+        Patch(draftId, new SchedulePatch { Sessions = One(sessionId, Exactly(("speakerIds", List(speakerIds)))) });
 
     [McpServerTool(Name = "delete_session"), Description("Deletes a session.")]
     public Task<string> DeleteSession([Description("Draft id")] string draftId, string sessionId) =>
-        Run(draftId, new RemoveSession(sessionId));
+        Patch(draftId, new SchedulePatch { Sessions = One(sessionId, null) });
 
     // ---- Plumbing ----
 
-    private Task<string> Run(string draftId, DraftCommand command) =>
-        Guarded(async () => Summarize(await service.ExecuteAsync(draftId, [command], ChangeOrigin.Agent, null)));
+    private Task<string> Patch(string draftId, SchedulePatch patch) =>
+        Guarded(async () => Summarize(await service.PatchAsync(draftId, patch, ChangeOrigin.Agent, null)));
+
+    private static Dictionary<string, JsonObject?> One(string id, JsonObject? fields) => new() { [id] = fields };
+
+    /// <summary>Fields set exactly as given, nulls included.</summary>
+    private static JsonObject Exactly(params (string Name, JsonNode? Value)[] fields) =>
+        new(fields.Select(f => KeyValuePair.Create(f.Name, f.Value)));
+
+    /// <summary>Only the fields the agent gave a value for; the rest are left unchanged.</summary>
+    private static JsonObject Given(params (string Name, JsonNode? Value)[] fields) =>
+        Exactly(fields.Where(f => f.Value is not null).ToArray());
+
+    private static JsonArray List(string[] values) => new(values.Select(v => (JsonNode?)v).ToArray());
 
     /// <summary>Turns domain failures into MCP tool errors the agent can read.</summary>
     private static async Task<string> Guarded(Func<Task<object>> action)
@@ -178,7 +198,7 @@ public sealed class ScheduleTools(DraftService service, EventHub hub)
         {
             return Json(await action());
         }
-        catch (CommandsRejectedException rejected)
+        catch (PatchRejectedException rejected)
         {
             throw new McpException("Rejected: " + string.Join(" ", rejected.Errors.Select(e => $"{e.Key}: {string.Join(" ", e.Value)}")));
         }
@@ -186,16 +206,11 @@ public sealed class ScheduleTools(DraftService service, EventHub hub)
         {
             throw new McpException($"{blocked.Message} Fix these first: {Json(blocked.Draft.Problems)}");
         }
-        catch (Exception e) when (e is DraftNotFoundException or ConferenceNotFoundException or ArgumentException)
+        catch (Exception e) when (e is DraftNotFoundException or ConferenceNotFoundException)
         {
             throw new McpException(e.Message);
         }
     }
-
-    private static SessionKind ParseKind(string kind) =>
-        Enum.TryParse<SessionKind>(kind, ignoreCase: true, out var parsed)
-            ? parsed
-            : throw new ArgumentException($"Unknown session kind '{kind}'. Use talk, keynote, workshop or break.");
 
     /// <summary>What a mutating tool reports back: what changed and what is still wrong.</summary>
     private static object Summarize(Draft draft) => new

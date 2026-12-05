@@ -7,7 +7,7 @@ using Scheduler.Api.Drafts;
 namespace Scheduler.Api.Validation;
 
 /// <summary>
-/// Business rules for a whole schedule. Runs after every command; failures are stored on the
+/// Business rules for a whole schedule. Runs after every change; failures are stored on the
 /// draft as problems and only block publishing, never saving.
 /// </summary>
 public sealed class ScheduleValidator : AbstractValidator<Schedule>

@@ -9,8 +9,6 @@ namespace Scheduler.Api.Api;
 
 public sealed record CreateDraftRequest(string? Name);
 
-public sealed record ExecuteCommandsRequest(IReadOnlyList<DraftCommand> Commands);
-
 public sealed record PublishResult(string ConferenceId, int Version);
 
 public static class Endpoints
@@ -56,27 +54,28 @@ public static class Endpoints
             })
             .WithName("GetDraft");
 
-        api.MapPost("/drafts/{draftId}/commands",
+        // The one way to change a draft: field-level changes keyed by entity id (see SchedulePatch).
+        api.MapPatch("/drafts/{draftId}",
                 async Task<Results<Ok<Draft>, NotFound, ValidationProblem>> (
                     string draftId,
-                    ExecuteCommandsRequest request,
+                    SchedulePatch patch,
                     [FromHeader(Name = "X-Client-Id")] string? clientId,
                     DraftService service) =>
                 {
                     try
                     {
-                        return TypedResults.Ok(await service.ExecuteAsync(draftId, request.Commands, ChangeOrigin.User, clientId));
+                        return TypedResults.Ok(await service.PatchAsync(draftId, patch, ChangeOrigin.User, clientId));
                     }
                     catch (DraftNotFoundException)
                     {
                         return TypedResults.NotFound();
                     }
-                    catch (CommandsRejectedException rejected)
+                    catch (PatchRejectedException rejected)
                     {
                         return TypedResults.ValidationProblem(rejected.Errors);
                     }
                 })
-            .WithName("ExecuteCommands");
+            .WithName("PatchDraft");
 
         api.MapPost("/drafts/{draftId}/publish",
                 async Task<Results<Ok<PublishResult>, NotFound, ProblemHttpResult>> (string draftId, DraftService service) =>

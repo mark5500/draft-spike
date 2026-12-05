@@ -3,19 +3,18 @@ import {
   ConferenceSummary,
   Draft,
   DraftSummary,
-  ExecuteCommandsRequest,
   HttpValidationProblemDetails,
   Problem,
   PublishResult,
 } from './generated/schemas.zod'
-import type { DraftCommand } from './generated/schemas.zod'
+import type { SchedulePatch } from '../designer/form'
 
 /** Identifies this browser tab, so it can tell its own changes from everyone else's. */
 export const clientId = crypto.randomUUID()
 
 export class ApiError extends Error {
   status: number
-  /** Field errors from a 400, keyed like "commands[0].name". */
+  /** Field errors from a 400, keyed by form path, like "rooms.room_ab12.capacity". */
   errors?: Record<string, string[]>
   /** Outstanding business-rule problems from a refused publish. */
   problems?: Problem[]
@@ -59,8 +58,8 @@ export const api = {
   listDrafts: () => request(z.array(DraftSummary), '/api/drafts'),
   createDraft: (name: string | null) => request(Draft, '/api/drafts', post({ name })),
   openConferenceDraft: (conferenceId: string) => request(Draft, `/api/conferences/${conferenceId}/draft`, post()),
-  executeCommands: (draftId: string, commands: DraftCommand[]) =>
-    request(Draft, `/api/drafts/${draftId}/commands`, post(ExecuteCommandsRequest.parse({ commands }))),
+  patchDraft: (draftId: string, patch: SchedulePatch) =>
+    request(Draft, `/api/drafts/${draftId}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   publishDraft: (draftId: string) => request(PublishResult, `/api/drafts/${draftId}/publish`, post()),
   discardDraft: (draftId: string) => request(z.void(), `/api/drafts/${draftId}`, { method: 'DELETE' }),
 }

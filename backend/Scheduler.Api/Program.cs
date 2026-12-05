@@ -13,7 +13,6 @@ builder.Services.AddSingleton<ICurrentUser, HardCodedUser>();
 builder.Services.AddSingleton<IDraftRepository, InMemoryDraftRepository>();
 builder.Services.AddSingleton<IConferenceRepository, InMemoryConferenceRepository>();
 builder.Services.AddSingleton<EventHub>();
-builder.Services.AddSingleton<CommandValidator>();
 builder.Services.AddSingleton<ScheduleValidator>();
 builder.Services.AddSingleton<DraftService>();
 

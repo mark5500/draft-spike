@@ -198,239 +198,6 @@ export const Draft = zod.object({
 export type Draft = zod.input<typeof Draft>;
 export type DraftOutput = zod.output<typeof Draft>;
 
-export const DraftCommandUpdateEvent = zod.object({
-  "type": zod.enum(['updateEvent']),
-  "name": zod.string().nullable(),
-  "dayStart": zod.string().nullable(),
-  "dayEnd": zod.string().nullable()
-})
-
-export type DraftCommandUpdateEvent = zod.input<typeof DraftCommandUpdateEvent>;
-export type DraftCommandUpdateEventOutput = zod.output<typeof DraftCommandUpdateEvent>;
-
-export const DraftCommandAddRoom = zod.object({
-  "type": zod.enum(['addRoom']),
-  "name": zod.string(),
-  "capacity": zod.int()
-})
-
-export type DraftCommandAddRoom = zod.input<typeof DraftCommandAddRoom>;
-export type DraftCommandAddRoomOutput = zod.output<typeof DraftCommandAddRoom>;
-
-export const DraftCommandUpdateRoom = zod.object({
-  "type": zod.enum(['updateRoom']),
-  "roomId": zod.string(),
-  "name": zod.string().nullable(),
-  "capacity": zod.int().nullable()
-})
-
-export type DraftCommandUpdateRoom = zod.input<typeof DraftCommandUpdateRoom>;
-export type DraftCommandUpdateRoomOutput = zod.output<typeof DraftCommandUpdateRoom>;
-
-export const DraftCommandRemoveRoom = zod.object({
-  "type": zod.enum(['removeRoom']),
-  "roomId": zod.string()
-})
-
-export type DraftCommandRemoveRoom = zod.input<typeof DraftCommandRemoveRoom>;
-export type DraftCommandRemoveRoomOutput = zod.output<typeof DraftCommandRemoveRoom>;
-
-export const DraftCommandAddTrack = zod.object({
-  "type": zod.enum(['addTrack']),
-  "name": zod.string(),
-  "color": zod.string()
-})
-
-export type DraftCommandAddTrack = zod.input<typeof DraftCommandAddTrack>;
-export type DraftCommandAddTrackOutput = zod.output<typeof DraftCommandAddTrack>;
-
-export const DraftCommandUpdateTrack = zod.object({
-  "type": zod.enum(['updateTrack']),
-  "trackId": zod.string(),
-  "name": zod.string().nullable(),
-  "color": zod.string().nullable()
-})
-
-export type DraftCommandUpdateTrack = zod.input<typeof DraftCommandUpdateTrack>;
-export type DraftCommandUpdateTrackOutput = zod.output<typeof DraftCommandUpdateTrack>;
-
-export const DraftCommandRemoveTrack = zod.object({
-  "type": zod.enum(['removeTrack']),
-  "trackId": zod.string()
-})
-
-export type DraftCommandRemoveTrack = zod.input<typeof DraftCommandRemoveTrack>;
-export type DraftCommandRemoveTrackOutput = zod.output<typeof DraftCommandRemoveTrack>;
-
-export const DraftCommandAddSpeaker = zod.object({
-  "type": zod.enum(['addSpeaker']),
-  "name": zod.string(),
-  "company": zod.string().nullable()
-})
-
-export type DraftCommandAddSpeaker = zod.input<typeof DraftCommandAddSpeaker>;
-export type DraftCommandAddSpeakerOutput = zod.output<typeof DraftCommandAddSpeaker>;
-
-export const DraftCommandUpdateSpeaker = zod.object({
-  "type": zod.enum(['updateSpeaker']),
-  "speakerId": zod.string(),
-  "name": zod.string().nullable(),
-  "company": zod.string().nullable()
-})
-
-export type DraftCommandUpdateSpeaker = zod.input<typeof DraftCommandUpdateSpeaker>;
-export type DraftCommandUpdateSpeakerOutput = zod.output<typeof DraftCommandUpdateSpeaker>;
-
-export const DraftCommandRemoveSpeaker = zod.object({
-  "type": zod.enum(['removeSpeaker']),
-  "speakerId": zod.string()
-})
-
-export type DraftCommandRemoveSpeaker = zod.input<typeof DraftCommandRemoveSpeaker>;
-export type DraftCommandRemoveSpeakerOutput = zod.output<typeof DraftCommandRemoveSpeaker>;
-
-export const DraftCommandAddSession = zod.object({
-  "type": zod.enum(['addSession']),
-  "title": zod.string(),
-  "kind": zod.enum(['talk', 'keynote', 'workshop', 'break']),
-  "trackId": zod.string().nullable(),
-  "roomId": zod.string().nullable(),
-  "start": zod.string().nullable(),
-  "durationMinutes": zod.int(),
-  "expectedAttendance": zod.int(),
-  "speakerIds": zod.array(zod.string()).nullable()
-})
-
-export type DraftCommandAddSession = zod.input<typeof DraftCommandAddSession>;
-export type DraftCommandAddSessionOutput = zod.output<typeof DraftCommandAddSession>;
-
-export const DraftCommandUpdateSession = zod.object({
-  "type": zod.enum(['updateSession']),
-  "sessionId": zod.string(),
-  "title": zod.string().nullable(),
-  "kind": zod.union([zod.null(),zod.enum(['talk', 'keynote', 'workshop', 'break'])]),
-  "durationMinutes": zod.int().nullable(),
-  "expectedAttendance": zod.int().nullable()
-})
-
-export type DraftCommandUpdateSession = zod.input<typeof DraftCommandUpdateSession>;
-export type DraftCommandUpdateSessionOutput = zod.output<typeof DraftCommandUpdateSession>;
-
-export const DraftCommandScheduleSession = zod.object({
-  "type": zod.enum(['scheduleSession']),
-  "sessionId": zod.string(),
-  "roomId": zod.string().nullable(),
-  "start": zod.string().nullable()
-})
-
-export type DraftCommandScheduleSession = zod.input<typeof DraftCommandScheduleSession>;
-export type DraftCommandScheduleSessionOutput = zod.output<typeof DraftCommandScheduleSession>;
-
-export const DraftCommandSetSessionTrack = zod.object({
-  "type": zod.enum(['setSessionTrack']),
-  "sessionId": zod.string(),
-  "trackId": zod.string().nullable()
-})
-
-export type DraftCommandSetSessionTrack = zod.input<typeof DraftCommandSetSessionTrack>;
-export type DraftCommandSetSessionTrackOutput = zod.output<typeof DraftCommandSetSessionTrack>;
-
-export const DraftCommandSetSessionSpeakers = zod.object({
-  "type": zod.enum(['setSessionSpeakers']),
-  "sessionId": zod.string(),
-  "speakerIds": zod.array(zod.string())
-})
-
-export type DraftCommandSetSessionSpeakers = zod.input<typeof DraftCommandSetSessionSpeakers>;
-export type DraftCommandSetSessionSpeakersOutput = zod.output<typeof DraftCommandSetSessionSpeakers>;
-
-export const DraftCommandRemoveSession = zod.object({
-  "type": zod.enum(['removeSession']),
-  "sessionId": zod.string()
-})
-
-export type DraftCommandRemoveSession = zod.input<typeof DraftCommandRemoveSession>;
-export type DraftCommandRemoveSessionOutput = zod.output<typeof DraftCommandRemoveSession>;
-
-export const DraftCommand = zod.union([zod.object({
-  "type": zod.enum(['updateEvent']),
-  "name": zod.string().nullable(),
-  "dayStart": zod.string().nullable(),
-  "dayEnd": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['addRoom']),
-  "name": zod.string(),
-  "capacity": zod.int()
-}),zod.object({
-  "type": zod.enum(['updateRoom']),
-  "roomId": zod.string(),
-  "name": zod.string().nullable(),
-  "capacity": zod.int().nullable()
-}),zod.object({
-  "type": zod.enum(['removeRoom']),
-  "roomId": zod.string()
-}),zod.object({
-  "type": zod.enum(['addTrack']),
-  "name": zod.string(),
-  "color": zod.string()
-}),zod.object({
-  "type": zod.enum(['updateTrack']),
-  "trackId": zod.string(),
-  "name": zod.string().nullable(),
-  "color": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['removeTrack']),
-  "trackId": zod.string()
-}),zod.object({
-  "type": zod.enum(['addSpeaker']),
-  "name": zod.string(),
-  "company": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['updateSpeaker']),
-  "speakerId": zod.string(),
-  "name": zod.string().nullable(),
-  "company": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['removeSpeaker']),
-  "speakerId": zod.string()
-}),zod.object({
-  "type": zod.enum(['addSession']),
-  "title": zod.string(),
-  "kind": zod.enum(['talk', 'keynote', 'workshop', 'break']),
-  "trackId": zod.string().nullable(),
-  "roomId": zod.string().nullable(),
-  "start": zod.string().nullable(),
-  "durationMinutes": zod.int(),
-  "expectedAttendance": zod.int(),
-  "speakerIds": zod.array(zod.string()).nullable()
-}),zod.object({
-  "type": zod.enum(['updateSession']),
-  "sessionId": zod.string(),
-  "title": zod.string().nullable(),
-  "kind": zod.union([zod.null(),zod.enum(['talk', 'keynote', 'workshop', 'break'])]),
-  "durationMinutes": zod.int().nullable(),
-  "expectedAttendance": zod.int().nullable()
-}),zod.object({
-  "type": zod.enum(['scheduleSession']),
-  "sessionId": zod.string(),
-  "roomId": zod.string().nullable(),
-  "start": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['setSessionTrack']),
-  "sessionId": zod.string(),
-  "trackId": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['setSessionSpeakers']),
-  "sessionId": zod.string(),
-  "speakerIds": zod.array(zod.string())
-}),zod.object({
-  "type": zod.enum(['removeSession']),
-  "sessionId": zod.string()
-})])
-
-export type DraftCommand = zod.input<typeof DraftCommand>;
-export type DraftCommandOutput = zod.output<typeof DraftCommand>;
-
 export const DraftEvent = zod.object({
   "kind": zod.string(),
   "draft": zod.union([zod.null(),zod.object({
@@ -503,87 +270,6 @@ export const DraftSummary = zod.object({
 export type DraftSummary = zod.input<typeof DraftSummary>;
 export type DraftSummaryOutput = zod.output<typeof DraftSummary>;
 
-export const ExecuteCommandsRequest = zod.object({
-  "commands": zod.array(zod.union([zod.object({
-  "type": zod.enum(['updateEvent']),
-  "name": zod.string().nullable(),
-  "dayStart": zod.string().nullable(),
-  "dayEnd": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['addRoom']),
-  "name": zod.string(),
-  "capacity": zod.int()
-}),zod.object({
-  "type": zod.enum(['updateRoom']),
-  "roomId": zod.string(),
-  "name": zod.string().nullable(),
-  "capacity": zod.int().nullable()
-}),zod.object({
-  "type": zod.enum(['removeRoom']),
-  "roomId": zod.string()
-}),zod.object({
-  "type": zod.enum(['addTrack']),
-  "name": zod.string(),
-  "color": zod.string()
-}),zod.object({
-  "type": zod.enum(['updateTrack']),
-  "trackId": zod.string(),
-  "name": zod.string().nullable(),
-  "color": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['removeTrack']),
-  "trackId": zod.string()
-}),zod.object({
-  "type": zod.enum(['addSpeaker']),
-  "name": zod.string(),
-  "company": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['updateSpeaker']),
-  "speakerId": zod.string(),
-  "name": zod.string().nullable(),
-  "company": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['removeSpeaker']),
-  "speakerId": zod.string()
-}),zod.object({
-  "type": zod.enum(['addSession']),
-  "title": zod.string(),
-  "kind": zod.enum(['talk', 'keynote', 'workshop', 'break']),
-  "trackId": zod.string().nullable(),
-  "roomId": zod.string().nullable(),
-  "start": zod.string().nullable(),
-  "durationMinutes": zod.int(),
-  "expectedAttendance": zod.int(),
-  "speakerIds": zod.array(zod.string()).nullable()
-}),zod.object({
-  "type": zod.enum(['updateSession']),
-  "sessionId": zod.string(),
-  "title": zod.string().nullable(),
-  "kind": zod.union([zod.null(),zod.enum(['talk', 'keynote', 'workshop', 'break'])]),
-  "durationMinutes": zod.int().nullable(),
-  "expectedAttendance": zod.int().nullable()
-}),zod.object({
-  "type": zod.enum(['scheduleSession']),
-  "sessionId": zod.string(),
-  "roomId": zod.string().nullable(),
-  "start": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['setSessionTrack']),
-  "sessionId": zod.string(),
-  "trackId": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['setSessionSpeakers']),
-  "sessionId": zod.string(),
-  "speakerIds": zod.array(zod.string())
-}),zod.object({
-  "type": zod.enum(['removeSession']),
-  "sessionId": zod.string()
-})]))
-})
-
-export type ExecuteCommandsRequest = zod.input<typeof ExecuteCommandsRequest>;
-export type ExecuteCommandsRequestOutput = zod.output<typeof ExecuteCommandsRequest>;
-
 export const HttpValidationProblemDetails = zod.object({
   "type": zod.string().nullish(),
   "title": zod.string().nullish(),
@@ -596,6 +282,13 @@ export const HttpValidationProblemDetails = zod.object({
 export type HttpValidationProblemDetails = zod.input<typeof HttpValidationProblemDetails>;
 export type HttpValidationProblemDetailsOutput = zod.output<typeof HttpValidationProblemDetails>;
 
+export const JsonObject = zod.looseObject({
+
+})
+
+export type JsonObject = zod.input<typeof JsonObject>;
+export type JsonObjectOutput = zod.output<typeof JsonObject>;
+
 export const PublishResult = zod.object({
   "conferenceId": zod.string(),
   "version": zod.int()
@@ -603,6 +296,27 @@ export const PublishResult = zod.object({
 
 export type PublishResult = zod.input<typeof PublishResult>;
 export type PublishResultOutput = zod.output<typeof PublishResult>;
+
+export const SchedulePatch = zod.object({
+  "event": zod.union([zod.null(),zod.looseObject({
+
+})]).optional(),
+  "rooms": zod.record(zod.string(), zod.looseObject({
+
+})).nullish(),
+  "tracks": zod.record(zod.string(), zod.looseObject({
+
+})).nullish(),
+  "speakers": zod.record(zod.string(), zod.looseObject({
+
+})).nullish(),
+  "sessions": zod.record(zod.string(), zod.looseObject({
+
+})).nullish()
+})
+
+export type SchedulePatch = zod.input<typeof SchedulePatch>;
+export type SchedulePatchOutput = zod.output<typeof SchedulePatch>;
 export const CreateDraftBody = zod.object({
   "name": zod.string().nullable()
 })
@@ -610,90 +324,30 @@ export const CreateDraftBody = zod.object({
 export type CreateDraftBody = zod.input<typeof CreateDraftBody>;
 export type CreateDraftBodyOutput = zod.output<typeof CreateDraftBody>;
 
-export const ExecuteCommandsBody = zod.object({
-  "commands": zod.array(zod.union([zod.object({
-  "type": zod.enum(['updateEvent']),
-  "name": zod.string().nullable(),
-  "dayStart": zod.string().nullable(),
-  "dayEnd": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['addRoom']),
-  "name": zod.string(),
-  "capacity": zod.int()
-}),zod.object({
-  "type": zod.enum(['updateRoom']),
-  "roomId": zod.string(),
-  "name": zod.string().nullable(),
-  "capacity": zod.int().nullable()
-}),zod.object({
-  "type": zod.enum(['removeRoom']),
-  "roomId": zod.string()
-}),zod.object({
-  "type": zod.enum(['addTrack']),
-  "name": zod.string(),
-  "color": zod.string()
-}),zod.object({
-  "type": zod.enum(['updateTrack']),
-  "trackId": zod.string(),
-  "name": zod.string().nullable(),
-  "color": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['removeTrack']),
-  "trackId": zod.string()
-}),zod.object({
-  "type": zod.enum(['addSpeaker']),
-  "name": zod.string(),
-  "company": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['updateSpeaker']),
-  "speakerId": zod.string(),
-  "name": zod.string().nullable(),
-  "company": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['removeSpeaker']),
-  "speakerId": zod.string()
-}),zod.object({
-  "type": zod.enum(['addSession']),
-  "title": zod.string(),
-  "kind": zod.enum(['talk', 'keynote', 'workshop', 'break']),
-  "trackId": zod.string().nullable(),
-  "roomId": zod.string().nullable(),
-  "start": zod.string().nullable(),
-  "durationMinutes": zod.int(),
-  "expectedAttendance": zod.int(),
-  "speakerIds": zod.array(zod.string()).nullable()
-}),zod.object({
-  "type": zod.enum(['updateSession']),
-  "sessionId": zod.string(),
-  "title": zod.string().nullable(),
-  "kind": zod.union([zod.null(),zod.enum(['talk', 'keynote', 'workshop', 'break'])]),
-  "durationMinutes": zod.int().nullable(),
-  "expectedAttendance": zod.int().nullable()
-}),zod.object({
-  "type": zod.enum(['scheduleSession']),
-  "sessionId": zod.string(),
-  "roomId": zod.string().nullable(),
-  "start": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['setSessionTrack']),
-  "sessionId": zod.string(),
-  "trackId": zod.string().nullable()
-}),zod.object({
-  "type": zod.enum(['setSessionSpeakers']),
-  "sessionId": zod.string(),
-  "speakerIds": zod.array(zod.string())
-}),zod.object({
-  "type": zod.enum(['removeSession']),
-  "sessionId": zod.string()
-})]))
+export const PatchDraftBody = zod.object({
+  "event": zod.union([zod.null(),zod.looseObject({
+
+})]).optional(),
+  "rooms": zod.record(zod.string(), zod.looseObject({
+
+})).nullish(),
+  "tracks": zod.record(zod.string(), zod.looseObject({
+
+})).nullish(),
+  "speakers": zod.record(zod.string(), zod.looseObject({
+
+})).nullish(),
+  "sessions": zod.record(zod.string(), zod.looseObject({
+
+})).nullish()
 })
 
-export type ExecuteCommandsBody = zod.input<typeof ExecuteCommandsBody>;
-export type ExecuteCommandsBodyOutput = zod.output<typeof ExecuteCommandsBody>;
+export type PatchDraftBody = zod.input<typeof PatchDraftBody>;
+export type PatchDraftBodyOutput = zod.output<typeof PatchDraftBody>;
 
-export const ExecuteCommandsHeaders = zod.object({
+export const PatchDraftHeaders = zod.object({
   "X-Client-Id": zod.string().optional()
 })
 
-export type ExecuteCommandsHeaders = zod.input<typeof ExecuteCommandsHeaders>;
-export type ExecuteCommandsHeadersOutput = zod.output<typeof ExecuteCommandsHeaders>;
+export type PatchDraftHeaders = zod.input<typeof PatchDraftHeaders>;
+export type PatchDraftHeadersOutput = zod.output<typeof PatchDraftHeaders>;
